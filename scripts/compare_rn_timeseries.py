@@ -74,6 +74,8 @@ def main():
     ap.add_argument("--raw", action="store_true",
                     help="plot the full reconstruction, including the part the "
                          "timing model absorbs (default: timing-model-free)")
+    ap.add_argument("--no_residuals", action="store_true",
+                    help="only the overlaid red-noise reconstructions, no residual panels")
     ap.add_argument("--out", default=None,
                     help="default: plot_output/compare/<pulsar>_rn_timeseries.pdf")
     args = ap.parse_args()
@@ -82,8 +84,9 @@ def main():
     data = {rk: load(args.plot_output_base, *rk, args.pulsar, args.raw) for rk in runs}
     style = {rk: case_style(rk, i) for i, rk in enumerate(runs)}
 
-    fig, axes = plt.subplots(1 + len(runs), 1, figsize=(11, 2.8 * (1 + len(runs))),
-                             sharex=True)
+    nrows = 1 if args.no_residuals else 1 + len(runs)
+    fig, axes = plt.subplots(nrows, 1, figsize=(11, 2.8 * max(nrows, 1.5)), sharex=True)
+    axes = np.atleast_1d(axes)
     ax0 = axes[0]
     for rk in runs:
         d, (color, label, ls) = data[rk], style[rk]
@@ -93,7 +96,7 @@ def main():
     ax0.set_ylabel(r"red noise [$\mu$s]")
     ax0.legend(fontsize=9, loc="upper left", handlelength=3)
 
-    for ax, rk in zip(axes[1:], runs):
+    for ax, rk in zip(axes[1:], runs):  # empty with --no_residuals
         d, (color, label, ls) = data[rk], style[rk]
         t, res, err = d["t_mjd"], d["res_us"], d["err_us"]
         te, re, ee = epoch_average(t, res, err)
@@ -115,8 +118,8 @@ def main():
         ax.set_title(label, fontsize=10, loc="left")
         ax.legend(fontsize=8, loc="upper right", ncol=3)
     axes[-1].set_xlabel("MJD")
-    what = "full, incl. timing-model-absorbed part" if args.raw else "timing-model part removed"
-    fig.suptitle(f"{args.pulsar}: red-noise reconstruction ({what})", fontsize=12,
+    what = "" if args.raw else " (timing-model part removed)"
+    fig.suptitle(f"{args.pulsar}: red-noise reconstruction{what}", fontsize=12,
                  fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.97))
 
