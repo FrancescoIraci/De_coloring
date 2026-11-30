@@ -4,9 +4,14 @@
 # the RN panels), plus one 3-station-set + rnonly corner per pulsar
 # (<pulsar>_joint.pdf), each run with its own burn-in
 # (DATASET:MODEL:BURN_EPOCHS, values chosen from the ll_trace.pdf inspections).
+# The same set is made for the J1012+5307 datasets cut to MJD 57000-59300
+# (outputs named <pulsar>_cut57000-59300_*).
 # Needs samples/, so run it on the cluster, from anywhere:
-#   bash scripts/make_summary_compare_plots.sh
+#   bash scripts/make_summary_compare_plots.sh          # full and cut datasets
+#   bash scripts/make_summary_compare_plots.sh full     # full datasets only
+#   bash scripts/make_summary_compare_plots.sh cut      # cut datasets only
 set -euo pipefail
+WHICH=${1:-all}
 cd "$(dirname "$0")/.."
 
 C=feathers_combined_corrected
@@ -23,36 +28,36 @@ cmp() {
         --out "plot_output/compare/${name}.pdf" --runs "$@"
 }
 
-joint() {
-    local psr=$1
-    shift
-    python scripts/compare_posteriors.py --pulsar "$psr" --joint --runs "$@"
-}
-
-# burn-in epochs per run: highfreq corrected (both models), lofaronly corrected
-# dmrn / rnonly, combined corrected dmrn / rnonly, combined uncorrected dmrn /
-# rnonly, lofaronly uncorrected (both models), highfreq uncorrected rnonly
+# args: pulsar, output-name tag, dataset suffix, then burn-in epochs per run:
+# highfreq corrected dmrn/rnonly, lofaronly corrected dmrn/rnonly, combined
+# corrected dmrn/rnonly, combined uncorrected dmrn/rnonly, lofaronly
+# uncorrected dmrn/rnonly, highfreq uncorrected rnonly
 common() {
-    local p=$1 hf=$2 lod=$3 lor=$4 cd=$5 cr=$6 ud=$7 ur=$8 lou=$9 hfu=${10}
-    cmp "$p" "$p"                                        $HF:rnonly:$hf $HF:dmrn:$hf
-    cmp "$p" "${p}_lofaronly_corrected_rnonly_vs_dmrn"   $LO:rnonly:$lor $LO:dmrn:$lod
-    cmp "$p" "${p}_corrected_dmrn_3way"                  $HF:dmrn:$hf $LO:dmrn:$lod $C:dmrn:$cd
-    cmp "$p" "${p}_uncorrected_vs_corrected"             $U:dmrn:$ud $C:dmrn:$cd
-    cmp "$p" "${p}_lofaronly_corr_vs_uncorr_dmrn"        $LO:dmrn:$lod $LOU:dmrn:$lou
-    cmp "$p" "${p}_lofaronly_corr_vs_uncorr_rnonly"      $LO:rnonly:$lor $LOU:rnonly:$lou
-    cmp "$p" "${p}_rnonly-corrected_vs_dmrn-uncorrected" $C:rnonly:$cr $U:dmrn:$ud
-    cmp "$p" "${p}_lofaronly_uncorrected_rnonly_vs_dmrn" $LOU:rnonly:$lou $LOU:dmrn:$lou
-    cmp "$p" "${p}_rnonly_highfreqU_vs_lofaronlyU_vs_combinedU" \
-        $HFU:rnonly:$hfu $LOU:rnonly:$lou $U:rnonly:$ur
-    joint "$p" $C:dmrn:$cd $HF:dmrn:$hf $LO:dmrn:$lod $C:rnonly:$cr
+    local p=$1 t=$2 s=$3 hfd=$4 hfr=$5 lod=$6 lor=$7 cd=$8 cr=$9 ud=${10} ur=${11} loud=${12} lour=${13} hfu=${14}
+    local c=$C$s u=$U$s hf=$HF$s hfun=$HFU$s lo=$LO$s lou=$LOU$s
+    cmp "$p" "$p$t"                                        $hf:rnonly:$hfr $hf:dmrn:$hfd
+    cmp "$p" "$p${t}_lofaronly_corrected_rnonly_vs_dmrn"   $lo:rnonly:$lor $lo:dmrn:$lod
+    cmp "$p" "$p${t}_corrected_dmrn_3way"                  $hf:dmrn:$hfd $lo:dmrn:$lod $c:dmrn:$cd
+    cmp "$p" "$p${t}_corrected_rnonly_3way"                $hf:rnonly:$hfr $lo:rnonly:$lor $c:rnonly:$cr
+    cmp "$p" "$p${t}_uncorrected_vs_corrected"             $u:dmrn:$ud $c:dmrn:$cd
+    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_dmrn"        $lo:dmrn:$lod $lou:dmrn:$loud
+    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_rnonly"      $lo:rnonly:$lor $lou:rnonly:$lour
+    cmp "$p" "$p${t}_rnonly-corrected_vs_dmrn-uncorrected" $c:rnonly:$cr $u:dmrn:$ud
+    cmp "$p" "$p${t}_lofaronly_uncorrected_rnonly_vs_dmrn" $lou:rnonly:$lour $lou:dmrn:$loud
+    cmp "$p" "$p${t}_rnonly_highfreqU_vs_lofaronlyU_vs_combinedU" \
+        $hfun:rnonly:$hfu $lou:rnonly:$lour $u:rnonly:$ur
+    cmp "$p" "$p${t}_joint"                                $c:dmrn:$cd $hf:dmrn:$hfd $lo:dmrn:$lod $c:rnonly:$cr
 }
 
-#        pulsar      hf lod lor cd cr ud ur lou hfu
-common J1012+5307   4  7   4  12 19 8  8  4   4
-common J1640+2224   4  4   4  4  4  4  4  4   4
-common J1744-1134   4  6   6  16 16 12 12 6   4
+if [ "$WHICH" = all ] || [ "$WHICH" = full ]; then
+    #       pulsar     tag sfx hfd hfr lod lor cd cr ud ur loud lour hfu
+    common  J1012+5307 ""  ""  4   4   7   4   12 19 8  8  4    4    4
+    common  J1640+2224 ""  ""  4   4   4   4   4  4  4  4  4    4    4
+    common  J1744-1134 ""  ""  4   4   6   6   16 16 12 12 6    6    4
+    cmp J1012+5307 J1012+5307_rnonly_combined_vs_highfreq $C:rnonly:19 $HF:rnonly:4
+fi
 
-cmp J1012+5307 J1012+5307_rnonly_combined_vs_highfreq $C:rnonly:19 $HF:rnonly:4
-cmp J1012+5307 J1012+5307_corrected_rnonly_3way $HF:rnonly:4 $LO:rnonly:4 $C:rnonly:19
-cmp J1640+2224 J1640+2224_corrected_rnonly_3way $HF:rnonly:4 $LO:rnonly:4 $C:rnonly:4
-cmp J1744-1134 J1744-1134_corrected_rnonly_3way $HF:rnonly:4 $LO:rnonly:6 $C:rnonly:16
+if [ "$WHICH" = all ] || [ "$WHICH" = cut ]; then
+    #       pulsar     tag               sfx               hfd hfr lod lor cd cr ud ur loud lour hfu
+    common  J1012+5307 _cut57000-59300   _mjd57000-59300   6   4   4   4   10 8  10 10 5    6    3
+fi
