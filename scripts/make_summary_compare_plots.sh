@@ -44,6 +44,7 @@ common() {
     cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_rnonly"      $lo:rnonly:$lor $lou:rnonly:$lour
     cmp "$p" "$p${t}_rnonly-corrected_vs_dmrn-uncorrected" $c:rnonly:$cr $u:dmrn:$ud
     cmp "$p" "$p${t}_lofaronly_uncorrected_rnonly_vs_dmrn" $lou:rnonly:$lour $lou:dmrn:$loud
+    cmp "$p" "$p${t}_highfreq_corr_vs_uncorr_rnonly"       $hf:rnonly:$hfr $hfun:rnonly:$hfu
     cmp "$p" "$p${t}_rnonly_highfreqU_vs_lofaronlyU_vs_combinedU" \
         $hfun:rnonly:$hfu $lou:rnonly:$lour $u:rnonly:$ur
     cmp "$p" "$p${t}_joint"                                $c:dmrn:$cd $hf:dmrn:$hfd $lo:dmrn:$lod $c:rnonly:$cr
@@ -60,4 +61,9 @@ fi
 if [ "$WHICH" = all ] || [ "$WHICH" = cut ]; then
     #       pulsar     tag               sfx               hfd hfr lod lor cd cr ud ur loud lour hfu
     common  J1012+5307 _cut57000-59300   _mjd57000-59300   6   4   4   4   10 8  10 10 5    6    3
+    # highfreq uncorrected also has a dmrn run here (not in the full datasets)
+    S=_mjd57000-59300; O=J1012+5307_cut57000-59300
+    cmp J1012+5307 ${O}_highfreq_corr_vs_uncorr_dmrn                $HF$S:dmrn:6   $HFU$S:dmrn:3
+    cmp J1012+5307 ${O}_highfreq_rnonly-corrected_vs_dmrn-uncorrected $HF$S:rnonly:4 $HFU$S:dmrn:3
+    cmp J1012+5307 ${O}_highfreq_uncorrected_rnonly_vs_dmrn         $HFU$S:rnonly:3 $HFU$S:dmrn:3
 fi
