@@ -88,7 +88,8 @@ CUT_COLOR = {
     "feathers_lofaronly_uncorrected": "#CC6677",
 }
 CUT_PATTERN = re.compile(r"^(feathers_\w+?corrected)_mjd(\d+)-(\d+)$")
-MODEL_STYLE = {"dmrn": ("-", "DM+RN"), "rnonly": ("--", "RN only")}
+MODEL_STYLE = {"dmrn": ("-", "DM+RN"), "rnonly": ("--", "RN only"),
+               "dmrn_sw": ("-", "DM+RN+SW"), "rnonly_sw": ("--", "RN+SW")}
 FALLBACK_COLORS = ["#000000", "#7F7F7F", "#F0E442"]
 
 LEVELS = (1 - np.exp(-0.5), 1 - np.exp(-2.0))  # 1 and 2 sigma

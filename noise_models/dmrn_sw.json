@@ -1,0 +1,18 @@
+{
+    "description": "dmrn + solar wind: per-backend EFAC+EQUAD + ECORR(lofar) + red noise (30) + DM GP (100) + deterministic 1/r^2 solar wind (n_earth) + solar-wind GP (periods down to 1.5 yr)",
+    "white_noise": {
+        "sample": true,
+        "tnequad": true,
+        "ecorr": true,
+        "ecorr_selection": "lofar",
+        "noisedict": null
+    },
+    "timing_model": {"svd": true},
+    "gps": {
+        "rednoise": {"basis": "achromatic", "psd": "powerlaw", "components": 30},
+        "dmgp":     {"basis": "dm",         "psd": "powerlaw", "components": 100},
+        "swgp":     {"basis": "solar",      "psd": "powerlaw", "min_period_yr": 1.5}
+    },
+    "deterministic": {"solar_wind": true},
+    "priors": {}
+}
