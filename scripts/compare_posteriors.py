@@ -41,6 +41,7 @@ Usage
     python scripts/compare_posteriors.py --pulsar J1744-1134 --runs ... --include_wn
 """
 import os
+import re
 import sys
 import argparse
 
@@ -74,16 +75,19 @@ DATASET_STYLE = {
     "feathers_highfreq_uncorrected":  ("#56B4E9", "highfreq, uncorrected"),
     "feathers_lofaronly_corrected":   ("#009E73", "lofaronly, corrected"),
     "feathers_lofaronly_uncorrected": ("#CC79A7", "lofaronly, uncorrected"),
-    # MJD-cut variants: Okabe-Ito has no hue left, so darker tones from Paul
-    # Tol's (also colorblind-safe) muted set, each in its parent dataset's family
-    "feathers_combined_corrected_mjd57000-59300":  ("#882255", "combined, corrected, MJD 57000-59300"),
-    "feathers_highfreq_corrected_mjd57000-59300":  ("#332288", "highfreq, corrected, MJD 57000-59300"),
-    "feathers_lofaronly_corrected_mjd57000-59300": ("#117733", "lofaronly, corrected, MJD 57000-59300"),
-    "feathers_combined_uncorrected_mjd57000-59300":  ("#999933", "combined, uncorrected, MJD 57000-59300"),
-    "feathers_highfreq_uncorrected_mjd57000-59300":  ("#88CCEE", "highfreq, uncorrected, MJD 57000-59300"),
-    "feathers_lofaronly_uncorrected_mjd57000-59300": ("#CC6677", "lofaronly, uncorrected, MJD 57000-59300"),
-    "feathers_lofaronly_corrected_mjd57000-60000": ("#AA4499", "lofaronly, corrected, MJD 57000-60000"),
 }
+# MJD-cut variants (<dataset>_mjdLO-HI, make_feather_mjdcut.py): Okabe-Ito has
+# no hue left, so a tone from Paul Tol's (also colorblind-safe) muted set close
+# to the parent dataset's; the label carries the window
+CUT_COLOR = {
+    "feathers_combined_corrected":    "#882255",
+    "feathers_combined_uncorrected":  "#999933",
+    "feathers_highfreq_corrected":    "#332288",
+    "feathers_highfreq_uncorrected":  "#88CCEE",
+    "feathers_lofaronly_corrected":   "#117733",
+    "feathers_lofaronly_uncorrected": "#CC6677",
+}
+CUT_PATTERN = re.compile(r"^(feathers_\w+?corrected)_mjd(\d+)-(\d+)$")
 MODEL_STYLE = {"dmrn": ("-", "DM+RN"), "rnonly": ("--", "RN only")}
 FALLBACK_COLORS = ["#000000", "#7F7F7F", "#F0E442"]
 
@@ -95,8 +99,12 @@ GROUP_PRIORITY = {"rednoise": 0, "dmgp": 1, "chromatic": 2, "swgp": 3, "sw": 3}
 def case_style(run_key, fallback_idx):
     """(color, label, linestyle) for a (dataset, model) run_key."""
     dataset, model = run_key
+    cut = CUT_PATTERN.match(dataset)
     if dataset in DATASET_STYLE:
         color, ds_label = DATASET_STYLE[dataset]
+    elif cut and cut.group(1) in CUT_COLOR:
+        color = CUT_COLOR[cut.group(1)]
+        ds_label = f"{DATASET_STYLE[cut.group(1)][1]}, MJD {cut.group(2)}-{cut.group(3)}"
     else:
         print(f"  [warn] {dataset} has no fixed color in DATASET_STYLE -- using a fallback")
         color = FALLBACK_COLORS[fallback_idx % len(FALLBACK_COLORS)]
