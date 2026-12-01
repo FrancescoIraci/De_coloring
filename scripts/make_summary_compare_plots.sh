@@ -4,8 +4,9 @@
 # the RN panels), plus one 3-station-set + rnonly corner per pulsar
 # (<pulsar>_joint.pdf), each run with its own burn-in
 # (DATASET:MODEL:BURN_EPOCHS, values chosen from the ll_trace.pdf inspections).
-# The same set is made for the J1012+5307 datasets cut to MJD 57000-59300
-# (outputs named <pulsar>_cut57000-59300_*).
+# The same set is made for the cut datasets: J1012+5307 to MJD 57000-59300,
+# J1744-1134 to MJD 56725-60096 (outputs named <pulsar>_cut<LO>-<HI>_*). The
+# J1744 cut uncorrected runs carry the solar-wind model (dmrn_sw/rnonly_sw).
 # Needs samples/, so run it on the cluster, from anywhere:
 #   bash scripts/make_summary_compare_plots.sh          # full and cut datasets
 #   bash scripts/make_summary_compare_plots.sh full     # full datasets only
@@ -31,7 +32,9 @@ cmp() {
 # args: pulsar, output-name tag, dataset suffix, then burn-in epochs per run:
 # highfreq corrected dmrn/rnonly, lofaronly corrected dmrn/rnonly, combined
 # corrected dmrn/rnonly, combined uncorrected dmrn/rnonly, lofaronly
-# uncorrected dmrn/rnonly, highfreq uncorrected rnonly
+# uncorrected dmrn/rnonly, highfreq uncorrected rnonly.
+# The uncorrected datasets use the models in $DMU/$RNU (set per call).
+DMU=dmrn; RNU=rnonly
 common() {
     local p=$1 t=$2 s=$3 hfd=$4 hfr=$5 lod=$6 lor=$7 cd=$8 cr=$9 ud=${10} ur=${11} loud=${12} lour=${13} hfu=${14}
     local c=$C$s u=$U$s hf=$HF$s hfun=$HFU$s lo=$LO$s lou=$LOU$s
@@ -39,14 +42,14 @@ common() {
     cmp "$p" "$p${t}_lofaronly_corrected_rnonly_vs_dmrn"   $lo:rnonly:$lor $lo:dmrn:$lod
     cmp "$p" "$p${t}_corrected_dmrn_3way"                  $hf:dmrn:$hfd $lo:dmrn:$lod $c:dmrn:$cd
     cmp "$p" "$p${t}_corrected_rnonly_3way"                $hf:rnonly:$hfr $lo:rnonly:$lor $c:rnonly:$cr
-    cmp "$p" "$p${t}_uncorrected_vs_corrected"             $u:dmrn:$ud $c:dmrn:$cd
-    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_dmrn"        $lo:dmrn:$lod $lou:dmrn:$loud
-    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_rnonly"      $lo:rnonly:$lor $lou:rnonly:$lour
-    cmp "$p" "$p${t}_rnonly-corrected_vs_dmrn-uncorrected" $c:rnonly:$cr $u:dmrn:$ud
-    cmp "$p" "$p${t}_lofaronly_uncorrected_rnonly_vs_dmrn" $lou:rnonly:$lour $lou:dmrn:$loud
-    cmp "$p" "$p${t}_highfreq_corr_vs_uncorr_rnonly"       $hf:rnonly:$hfr $hfun:rnonly:$hfu
+    cmp "$p" "$p${t}_uncorrected_vs_corrected"             $u:$DMU:$ud $c:dmrn:$cd
+    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_dmrn"        $lo:dmrn:$lod $lou:$DMU:$loud
+    cmp "$p" "$p${t}_lofaronly_corr_vs_uncorr_rnonly"      $lo:rnonly:$lor $lou:$RNU:$lour
+    cmp "$p" "$p${t}_rnonly-corrected_vs_dmrn-uncorrected" $c:rnonly:$cr $u:$DMU:$ud
+    cmp "$p" "$p${t}_lofaronly_uncorrected_rnonly_vs_dmrn" $lou:$RNU:$lour $lou:$DMU:$loud
+    cmp "$p" "$p${t}_highfreq_corr_vs_uncorr_rnonly"       $hf:rnonly:$hfr $hfun:$RNU:$hfu
     cmp "$p" "$p${t}_rnonly_highfreqU_vs_lofaronlyU_vs_combinedU" \
-        $hfun:rnonly:$hfu $lou:rnonly:$lour $u:rnonly:$ur
+        $hfun:$RNU:$hfu $lou:$RNU:$lour $u:$RNU:$ur
     cmp "$p" "$p${t}_joint"                                $c:dmrn:$cd $hf:dmrn:$hfd $lo:dmrn:$lod $c:rnonly:$cr
 }
 
@@ -66,4 +69,12 @@ if [ "$WHICH" = all ] || [ "$WHICH" = cut ]; then
     cmp J1012+5307 ${O}_highfreq_corr_vs_uncorr_dmrn                $HF$S:dmrn:6   $HFU$S:dmrn:3
     cmp J1012+5307 ${O}_highfreq_rnonly-corrected_vs_dmrn-uncorrected $HF$S:rnonly:4 $HFU$S:dmrn:3
     cmp J1012+5307 ${O}_highfreq_uncorrected_rnonly_vs_dmrn         $HFU$S:rnonly:3 $HFU$S:dmrn:3
+
+    DMU=dmrn_sw; RNU=rnonly_sw
+    common  J1744-1134 _cut56725-60096   _mjd56725-60096   3   3   9   7   11 10 11 10 6    6    5
+    S=_mjd56725-60096; O=J1744-1134_cut56725-60096
+    cmp J1744-1134 ${O}_highfreq_corr_vs_uncorr_dmrn                $HF$S:dmrn:3   $HFU$S:dmrn_sw:5
+    cmp J1744-1134 ${O}_highfreq_rnonly-corrected_vs_dmrn-uncorrected $HF$S:rnonly:3 $HFU$S:dmrn_sw:5
+    cmp J1744-1134 ${O}_highfreq_uncorrected_rnonly_vs_dmrn         $HFU$S:rnonly_sw:5 $HFU$S:dmrn_sw:5
+    DMU=dmrn; RNU=rnonly
 fi
