@@ -15,6 +15,8 @@ data/feathers/
 # Cluster-side noise-analysis outputs (chains and job logs)
 samples/
 samples_old/
+# copy of the pre-2026-12 layout kept on the cluster during the migration
+old_layout/
 logs/
 # sbatch's default log when no --output is given, and crash dumps
 slurm-*.out
@@ -30,3 +32,6 @@ scripts/noise/launch_*.sh
 results/runs/*/*/*/*
 !results/runs/*/*/*/summary.json
 !results/runs/*/*/*/gp_timeseries.npz
+
+# local documents (pipeline overview PDF and the script that draws it)
+docs/

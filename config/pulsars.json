@@ -1,5 +1,5 @@
 {
-  "_doc": "Per-pulsar settings. inputs: paths relative to data/inputs/<pulsar>/. mjd_window: analysis window [lo, hi] applied to every dataset (null = full LOFAR Tspan). solar_wind: if true the uncorrected datasets are analysed with the *_sw noise models (n_earth + SW GP). maxobs/min_freqs/timeout/max_dm_err/sigma_clip: DM-correction pipeline settings.",
+  "_doc": "Per-pulsar settings. inputs: paths relative to data/inputs/<pulsar>/. mjd_window: analysis window [lo, hi] applied to every dataset (null = full LOFAR Tspan). solar_wind: true -> the uncorrected datasets use the *_sw noise models (n_earth + SW GP) and keep NE_SW out of the timing model; false -> NE_SW is marginalized with the timing model in the uncorrected datasets too (the corrected ones always marginalize it). Changing it requires rebuilding the feathers. maxobs/min_freqs/timeout/max_dm_err/sigma_clip: DM-correction pipeline settings.",
   "J0030+0451": {
     "inputs": {
       "par": "nodoubles_postfit.par",
@@ -7,7 +7,7 @@
       "lofar_tim": "lofar/J0030+0451_ToAs_no_doubles.tim"
     },
     "mjd_window": null,
-    "solar_wind": false,
+    "solar_wind": true,
     "maxobs": 25000,
     "min_freqs": 2,
     "timeout": 120.0,
@@ -21,7 +21,7 @@
       "lofar_tim": "lofar/J0751+1807_ToAs_pta_dmo.tim"
     },
     "mjd_window": null,
-    "solar_wind": false,
+    "solar_wind": true,
     "maxobs": 10000,
     "min_freqs": 2,
     "timeout": 120.0,
@@ -52,7 +52,7 @@
       "lofar_tim": "lofar/J1022+1001_ToAs_pta_dmo_no_doubles.tim"
     },
     "mjd_window": null,
-    "solar_wind": false,
+    "solar_wind": true,
     "maxobs": 30000,
     "min_freqs": 2,
     "timeout": 120.0,
@@ -108,7 +108,7 @@
       "lofar_tim": "lofar/J1730-2304_ToAs.tim"
     },
     "mjd_window": null,
-    "solar_wind": false,
+    "solar_wind": true,
     "maxobs": 10000,
     "min_freqs": 2,
     "timeout": 120.0,

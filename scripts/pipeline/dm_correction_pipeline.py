@@ -536,10 +536,8 @@ def _write_final_corrected_par(src_path, dst_path):
             out.append(s)
             continue
         name = t[0]
-        if name in ("DM1", "DM2"):
+        if name in ("DM1", "DM2", "NE_SW"):
             out.append(f"{name:<14s} 0 1")
-        elif name == "NE_SW":
-            out.append(f"{name:<14s} 0 0")
         elif name == "DM":
             if len(t) >= 3 and t[2] in ("0", "1"):
                 t[2] = "0"
@@ -689,8 +687,10 @@ def write_forfeather_corrected_par(src_path, dst_path):
     sampler marginalizes a residual secular DM drift exactly as it does for
     the uncorrected datasets, whose pars keep DM1/DM2 free. Corrected and
     uncorrected then share the same timing model, and any difference in the
-    noise posteriors comes from the TOAs alone. NE_SW: value=0 and fit=0 --
-    the solar wind is the noise model's job (*_sw models).
+    noise posteriors comes from the TOAs alone. NE_SW: value=0, fit=1 -- the
+    corrected datasets never get a solar-wind noise model, so the 1/r^2
+    solar-wind delay (linear in NE_SW) is marginalized with the timing model,
+    absorbing what the smoothed LOFAR correction leaves around conjunction.
 
     DM: value kept (the -dmo deltas are computed relative to it), fit flipped
     to 1 (unlike _write_final_corrected_par's fit=0). Unlike DM1/DM2/NE_SW,
@@ -714,10 +714,8 @@ def write_forfeather_corrected_par(src_path, dst_path):
             out.append(s)
             continue
         name = t[0]
-        if name in ("DM1", "DM2"):
+        if name in ("DM1", "DM2", "NE_SW"):
             out.append(f"{name:<14s} 0 1")
-        elif name == "NE_SW":
-            out.append(f"{name:<14s} 0 0")
         elif name == "DM":
             if len(t) >= 3:
                 t[2] = "1"
@@ -726,6 +724,49 @@ def write_forfeather_corrected_par(src_path, dst_path):
             out.append(" ".join(t))
         else:
             out.append(s)
+    with open(dst_path, "w") as f:
+        f.write("\n".join(out) + "\n")
+
+
+def set_nesw_fit(src_path, dst_path, fit):
+    """Copy src_path to dst_path with NE_SW = 0 and the given fit flag (the
+    line is added if missing). For the uncorrected datasets' feathers:
+    fit=1 marginalizes a constant-density 1/r^2 solar wind with the timing
+    model (pulsars without a solar-wind noise model); fit=0 leaves it out of
+    the timing model, for pulsars whose *_sw noise model samples n_earth
+    (both at once would be the same column twice)."""
+    out, found = [], False
+    for raw in open(src_path):
+        s = raw.rstrip("\n")
+        t = s.split()
+        if t and t[0] == "NE_SW":
+            out.append(f"NE_SW          0 {int(bool(fit))}")
+            found = True
+        else:
+            out.append(s)
+    if not found:
+        out.append(f"NE_SW          0 {int(bool(fit))}")
+    with open(dst_path, "w") as f:
+        f.write("\n".join(out) + "\n")
+
+
+def free_nesw_par(src_path, dst_path):
+    """Copy src_path to dst_path with NE_SW left at its value but fit=1 (line
+    added at 4 cm^-3 if missing). For the reference refit of solar-wind
+    pulsars: the timing solution is then fitted together with a 1/r^2 solar
+    wind, the first-order solar-wind model. NE_SW is linear, so its starting
+    value does not matter."""
+    out, found = [], False
+    for raw in open(src_path):
+        s = raw.rstrip("\n")
+        t = s.split()
+        if t and t[0] == "NE_SW":
+            out.append(f"NE_SW          {t[1] if len(t) > 1 else 4} 1")
+            found = True
+        else:
+            out.append(s)
+    if not found:
+        out.append("NE_SW          4 1")
     with open(dst_path, "w") as f:
         f.write("\n".join(out) + "\n")
 

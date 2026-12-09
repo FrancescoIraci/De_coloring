@@ -69,7 +69,7 @@ def main():
                                   f"matched_correction/{args.pulsar}_lofaronly_original.tim"),
         "highfreq_uncorrected": (f"{s}.highfreq_uncorrected.clean.par",
                                  f"matched_correction/{args.pulsar}_highfreq_original.tim"),
-        "combined_uncorrected": (f"{s}.matched_full.refit.par",
+        "combined_uncorrected": (f"{s}.matched_full.feather.par",
                                  f"{s}_matched_full.tim"),
     }
     par_name, tim_name = sources[args.dataset]

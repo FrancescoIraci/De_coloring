@@ -61,7 +61,8 @@ each step)
    precision -- so nothing unsafe follows from the cheaper estimate.
 2. Cut every station's leaves (not just LOFAR) to that boundary.
 3. Fix ambiguous fit-flag formatting (fix_ambiguous_fit_flags -- a no-op
-   except for combined_J1640+2224.par), zero NE_SW, drop now-orphaned
+   except for combined_J1640+2224.par), NE_SW free for solar-wind pulsars
+   (solar_wind in config/pulsars.json) and zeroed + fixed otherwise, drop now-orphaned
    JUMPs, refit (every fit=1 parameter, jointly) on this Tspan-cut,
    all-station dataset. This IS combined_uncorrected's final par
    -- nothing further needed for that side.
@@ -75,7 +76,7 @@ each step)
 6. Apply the correction to every station's Tspan-cut leaves (in_span check
    against THIS run's own GP domain -- see step 1).
 7. Materialize via "-dmo", split into the high-freq-only and LOFAR-only
-   leaf subsets, build the for-feather par (DM1/DM2=0 but free, NE_SW=0 fixed, DM free)
+   leaf subsets, build the for-feather par (DM, DM1=0, DM2=0, NE_SW=0, all free)
    from step 3's par, drop newly-orphaned JUMPs per subset.
 8. Build all six feathers (full Tspan, under data/derived/<NAME>/feathers_full/).
 9. Cut them to the pulsar's mjd_window, or copy them as they are, into
@@ -134,6 +135,7 @@ def load_pulsars():
             continue
         out.append(dict(name=name, orig_par=c["inputs"]["par"], full_tim=c["inputs"]["full_tim"],
                         lofar_tim=c["inputs"]["lofar_tim"], mjd_window=c.get("mjd_window"),
+                        solar_wind=bool(c.get("solar_wind", False)),
                         **{k: c[k] for k in ("maxobs", "min_freqs", "timeout", "max_dm_err", "sigma_clip")}))
     return out
 
@@ -206,8 +208,16 @@ def process_one(cfg, noisedict, ephem, clk, recompute_dm):
     print(f"[matched] {cfg['name']} full: kept {n_kept}, dropped {n_dropped} (outside Tspan)",
           flush=True)
 
-    nesw_par = stem + ".nesw_zeroed.par"
-    dmcp.write_nesw_zeroed_par(fitflags_par, nesw_par)
+    # reference refit: solar-wind pulsars fit NE_SW with everything else (the
+    # first-order 1/r^2 solar-wind model); the others keep NE_SW = 0 fixed.
+    # The epoch-wise DM fit zeroes DM1, DM2 and NE_SW in either case.
+    nesw_par = stem + ".nesw.par"
+    if cfg["solar_wind"]:
+        dmcp.free_nesw_par(fitflags_par, nesw_par)
+    else:
+        dmcp.write_nesw_zeroed_par(fitflags_par, nesw_par)
+    print(f"[matched] {cfg['name']}: reference refit with NE_SW "
+          f"{'free' if cfg['solar_wind'] else '= 0 fixed'}", flush=True)
     full_par = stem + ".matched_full.par"
     dmcp.strip_orphaned_jumps(nesw_par, full_matched_tim, full_par)
 
@@ -224,6 +234,13 @@ def process_one(cfg, noisedict, ephem, clk, recompute_dm):
     if dm0 is None:
         raise RuntimeError(f"could not find DM in {full_par_refit}")
     print(f"[matched] {cfg['name']}: refit DM0 = {dm0}", flush=True)
+
+    # par of the uncorrected datasets' feathers: the refit par with NE_SW
+    # marginalized (fit=1) unless the pulsar's *_sw noise model samples it
+    uncorr_par = stem + ".matched_full.feather.par"
+    dmcp.set_nesw_fit(full_par_refit, uncorr_par, fit=not cfg["solar_wind"])
+    print(f"[matched] {cfg['name']}: uncorrected pars: NE_SW "
+          f"{'fixed (solar-wind noise model)' if cfg['solar_wind'] else 'marginalized'}", flush=True)
 
     # --- step 4-6: epoch-wise DM, GP, correction -- referenced against the
     # refit par, ONCE (not against the original full-baseline par first) ---
@@ -272,7 +289,7 @@ def process_one(cfg, noisedict, ephem, clk, recompute_dm):
     if lofar_corr_tim is None:
         raise RuntimeError(f"{cfg['name']}: no LOFAR leaves found")
 
-    # --- step 7: for-feather par (DM1/DM2=0 but free, NE_SW=0 fixed, DM free), one shared
+    # --- step 7: for-feather par (DM free, DM1 = DM2 = NE_SW = 0 free), one shared
     # base, each paired with its own tim and its own orphaned-JUMP check
     # (a station could in principle vanish from one tim and not another,
     # though for combined_corrected_tim -- no station excluded -- none are
@@ -299,14 +316,14 @@ def process_one(cfg, noisedict, ephem, clk, recompute_dm):
     # correction has been baked into the TOAs via -dmo, which lofar_orig_tim
     # -- the pre-correction leaves -- never had).
     lofaronly_uncorrected_par = stem + ".lofaronly_uncorrected.clean.par"
-    n_dropped_jumps = dmcp.strip_orphaned_jumps(full_par_refit, lofar_orig_tim, lofaronly_uncorrected_par)
+    n_dropped_jumps = dmcp.strip_orphaned_jumps(uncorr_par, lofar_orig_tim, lofaronly_uncorrected_par)
     if n_dropped_jumps:
         print(f"[matched] {cfg['name']}: dropped {n_dropped_jumps} orphaned JUMP(s) (lofaronly uncorrected)",
               flush=True)
 
     # highfreq_uncorrected: same idea, mirrored for the high-frequency split
     highfreq_uncorrected_par = stem + ".highfreq_uncorrected.clean.par"
-    n_dropped_jumps = dmcp.strip_orphaned_jumps(full_par_refit, hf_orig_tim, highfreq_uncorrected_par)
+    n_dropped_jumps = dmcp.strip_orphaned_jumps(uncorr_par, hf_orig_tim, highfreq_uncorrected_par)
     if n_dropped_jumps:
         print(f"[matched] {cfg['name']}: dropped {n_dropped_jumps} orphaned JUMP(s) (highfreq uncorrected)",
               flush=True)
@@ -350,7 +367,7 @@ def process_one(cfg, noisedict, ephem, clk, recompute_dm):
                          os.path.join(outdir_base, DIR_LOFARONLY_U))
     spawn_build_checked(forfeather_par_combined, combined_corrected_tim,
                          os.path.join(outdir_base, DIR_COMBINED_C))
-    spawn_build_checked(full_par_refit, full_matched_tim,
+    spawn_build_checked(uncorr_par, full_matched_tim,
                          os.path.join(outdir_base, DIR_COMBINED_U))
 
     # --- step 9: analysis window ---
@@ -401,6 +418,7 @@ def main():
             finalize(cfg)
         return
 
+    failed = []
     for cfg in selected:
         cmd = [sys.executable, os.path.abspath(__file__), "--process-one", cfg["name"]]
         if args.noisedict:
@@ -420,18 +438,22 @@ def main():
         # is deterministic given the same inputs, so re-running costs time,
         # not correctness) -- and cheap on a retry if the cache from a
         # mostly-successful earlier attempt is still there.
-        for attempt in range(1, 4):
+        for attempt in range(1, 6):
             try:
                 subprocess.run(cmd, check=True)
                 break
             except subprocess.CalledProcessError:
                 print(f"[matched] {cfg['name']}: --process-one crashed on attempt {attempt}, "
-                      f"retrying from scratch ...")
+                      f"retrying from scratch ...", flush=True)
         else:
-            raise RuntimeError(f"{cfg['name']}: --process-one crashed on all attempts")
+            # keep going with the other pulsars; rerun this one with --pulsars
+            print(f"[matched] {cfg['name']}: FAILED on all attempts", flush=True)
+            failed.append(cfg["name"])
         print()
 
     print(f"[matched] done -> {FEATHERS}/<dataset>/<pulsar>")
+    if failed:
+        raise SystemExit(f"[matched] FAILED (rerun with --pulsars): {' '.join(failed)}")
 
 
 if __name__ == "__main__":
