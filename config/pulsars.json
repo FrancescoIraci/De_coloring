@@ -1,0 +1,177 @@
+{
+  "_doc": "Per-pulsar settings. inputs: paths relative to data/inputs/<pulsar>/. mjd_window: analysis window [lo, hi] applied to every dataset (null = full LOFAR Tspan). solar_wind: if true the uncorrected datasets are analysed with the *_sw noise models (n_earth + SW GP). maxobs/min_freqs/timeout/max_dm_err/sigma_clip: DM-correction pipeline settings.",
+  "J0030+0451": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J0030+0451_all_no_doubles.tim",
+      "lofar_tim": "lofar/J0030+0451_ToAs_no_doubles.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 25000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J0751+1807": {
+    "inputs": {
+      "par": "combined_J0751+1807.par",
+      "full_tim": "J0751+1807_all.tim",
+      "lofar_tim": "lofar/J0751+1807_ToAs_pta_dmo.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1012+5307": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1012+5307_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1012+5307_ToAs_pta_dmo_no_doubles.tim"
+    },
+    "mjd_window": [
+      57000,
+      59300
+    ],
+    "solar_wind": false,
+    "maxobs": 30000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1022+1001": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1022+1001_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1022+1001_ToAs_pta_dmo_no_doubles.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 30000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1024-0719": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1024-0719_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1024-0719_ToAs_no_doubles.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1640+2224": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1640+2224_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1640+2224_ToAs_no_doubles.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 15000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1713+0747": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1713+0747_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1713+0747_ToAs_pta_dmo_no_doubles.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 15000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1730-2304": {
+    "inputs": {
+      "par": "combined_J1730-2304.par",
+      "full_tim": "J1730-2304_all.tim",
+      "lofar_tim": "lofar/J1730-2304_ToAs.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1738+0333": {
+    "inputs": {
+      "par": "combined_J1738+0333.par",
+      "full_tim": "J1738+0333_all.tim",
+      "lofar_tim": "lofar/J1738+0333_ToAs.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1744-1134": {
+    "inputs": {
+      "par": "nodoubles_postfit.par",
+      "full_tim": "J1744-1134_all_no_doubles.tim",
+      "lofar_tim": "lofar/J1744-1134_ToAs_pta_dmo_no_doubles.tim"
+    },
+    "mjd_window": [
+      56725,
+      60096
+    ],
+    "solar_wind": true,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1857+0943": {
+    "inputs": {
+      "par": "combined_J1857+0943.par",
+      "full_tim": "J1857+0943_all.tim",
+      "lofar_tim": "lofar/J1857+0943_ToAs_pta_dmo.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  },
+  "J1918-0642": {
+    "inputs": {
+      "par": "combined_J1918-0642.par",
+      "full_tim": "J1918-0642_all.tim",
+      "lofar_tim": "lofar/J1918-0642_ToAs.tim"
+    },
+    "mjd_window": null,
+    "solar_wind": false,
+    "maxobs": 10000,
+    "min_freqs": 2,
+    "timeout": 120.0,
+    "max_dm_err": 1.0,
+    "sigma_clip": 5.0
+  }
+}

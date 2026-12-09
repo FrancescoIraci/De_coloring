@@ -1,0 +1,80 @@
+{
+  "_doc": "Burn-in in epochs (250 iterations each) per pulsar / dataset / model, chosen by eye from results/runs/<dataset>/<pulsar>/<model>/ll_trace.pdf. Read by scripts/noise/postprocess.py. Total epochs: the default 3 plus the ones added after inspecting the trace.",
+  "J1012+5307": {
+    "highfreq_corrected": {
+      "dmrn": 6,
+      "rnonly": 4
+    },
+    "lofaronly_corrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "combined_corrected": {
+      "dmrn": 10,
+      "rnonly": 8
+    },
+    "combined_uncorrected": {
+      "dmrn": 10,
+      "rnonly": 10
+    },
+    "lofaronly_uncorrected": {
+      "dmrn": 5,
+      "rnonly": 6
+    },
+    "highfreq_uncorrected": {
+      "dmrn": 3,
+      "rnonly": 3
+    }
+  },
+  "J1640+2224": {
+    "highfreq_corrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "lofaronly_corrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "combined_corrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "combined_uncorrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "lofaronly_uncorrected": {
+      "dmrn": 4,
+      "rnonly": 4
+    },
+    "highfreq_uncorrected": {
+      "rnonly": 4
+    }
+  },
+  "J1744-1134": {
+    "lofaronly_corrected": {
+      "rnonly": 7,
+      "dmrn": 9
+    },
+    "highfreq_corrected": {
+      "rnonly": 3,
+      "dmrn": 3
+    },
+    "combined_corrected": {
+      "rnonly": 10,
+      "dmrn": 11
+    },
+    "lofaronly_uncorrected": {
+      "rnonly_sw": 6,
+      "dmrn_sw": 6
+    },
+    "highfreq_uncorrected": {
+      "rnonly_sw": 5,
+      "dmrn_sw": 5
+    },
+    "combined_uncorrected": {
+      "rnonly_sw": 10,
+      "dmrn_sw": 11
+    }
+  }
+}

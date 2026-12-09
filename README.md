@@ -2,66 +2,86 @@
 
 DM(t) correction of pulsar timing data from LOFAR, and a test of whether a
 Bayesian noise analysis still needs a stochastic DM term once the correction
-is applied. Pulsars: J1012+5307, J1640+2224, J1744-1134.
+is applied.
 
 The DM(t) curve is measured epoch by epoch from LOFAR, smoothed with a
-Matérn-3/2 GP, and subtracted from the TOAs. Noise models (`noise_models/`):
-`rnonly` (white noise + ECORR + achromatic red noise) and `dmrn` (`rnonly` +
-DM GP), sampled with `spna_sampling.py` (discovery + jexplore) on the
-CC-IN2P3 GPU nodes.
-
-## Datasets
-
-All restricted to the LOFAR time span, one feather per pulsar:
-
-| directory | stations | DM(t) correction |
-|---|---|---|
-| `feathers_combined_{corrected,uncorrected}` | all | yes / no |
-| `feathers_highfreq_{corrected,uncorrected}` | high frequency only (GMRT included) | yes / no |
-| `feathers_lofaronly_{corrected,uncorrected}` | LOFAR only | yes / no |
-| `feathers_lofaronly_corrected_mjd57000-60000` | LOFAR only, J1012+5307, MJD 57000-60000 | yes |
-
-"Uncorrected" leaves DM1/DM2 free and NE_SW = 0.
+Matérn-3/2 GP, and subtracted from the TOAs. Noise models
+(`config/noise_models/`): `rnonly` (white noise + ECORR + achromatic red
+noise), `dmrn` (`rnonly` + DM GP), and `rnonly_sw` / `dmrn_sw` (+ deterministic
+solar wind and SW GP, for the uncorrected data of pulsars with
+`solar_wind: true`), sampled with `spna_sampling.py` (discovery + jexplore) on
+the CC-IN2P3 GPU nodes.
 
 ## Layout
 
-| path | content |
-|---|---|
-| `J*/` | timing inputs read by the pipeline (par, tim) and the two DM(t) plots used in the summary |
-| `scripts/` | pipeline, noise analysis and plotting (see below) |
-| `scripts/utils/` | noise-model builder for discovery |
-| `noise_models/` | `rnonly.json`, `dmrn.json` |
-| `plot_output/<dataset>/<pulsar>/<model>/` | per-run `summary.json` and `gp_timeseries.npz` |
-| `plot_output/compare/` | comparison plots (corners, DM(t), red-noise time series) |
-| `scramble_dm/` | frequency-scrambling test for chromatic noise |
-| `summary/` | LaTeX summary (`summary.pdf`) |
-| `notebooks/` | interactive exploration |
+| path | content | git |
+| --- | --- | --- |
+| `data/inputs/<pulsar>/` | timing inputs: par, full tim, `epta/`, `lofar/` | yes |
+| `data/derived/<pulsar>/` | pipeline working files: epoch-wise DM (`matched_correction/DMts.npy`), corrected and cut tims, refit pars, full-Tspan feathers | no |
+| `data/feathers/<dataset>/<pulsar>` | feathers for the noise runs, already cut to the pulsar's analysis window | no (rsync to the cluster) |
+| `config/pulsars.json` | per pulsar: input files, analysis window (`mjd_window`), `solar_wind`, pipeline settings | yes |
+| `config/burnin.json` | burn-in (epochs) per pulsar / dataset / model | yes |
+| `config/noise_models/` | noise-model definitions | yes |
+| `config/scramble/` | scramble-test models and white-noise dictionaries | yes |
+| `scripts/pipeline/` | DM correction and feather building (local, tempo2 env) | yes |
+| `scripts/noise/` | noise runs, posteriors, GP reconstructions, comparisons | yes |
+| `scripts/scramble/` | frequency-scrambling test for chromatic noise | yes |
+| `results/dm_correction/<pulsar>/` | DM(t) and pre/post-correction residual plots | yes |
+| `results/runs/<dataset>/<pulsar>/<model>/` | `summary.json`, `gp_timeseries.npz` (+ untracked corner/trace plots) | partly |
+| `results/compare/<pulsar>/` | corner comparisons, red-noise and DM(t) time series | yes |
+| `results/scramble/<dataset>/` | scramble lnL tables, histograms, `summary_gmat.txt` | yes |
+| `notebooks/` | interactive exploration | yes |
 
-Not tracked: chains (`samples/`, on the cluster), per-run corner/trace plots,
-and the per-pulsar working directories `J*/dm_correction_out/` (epoch-wise DM
-cache, materialized tims, refit pars), all regenerable from the scripts.
+Chains live on the cluster only, in `samples/<dataset>/<pulsar>/<model>/`.
 
-## Workflow
+## Datasets
 
-1. **Feathers** (local, `igwn-py38-feathers` env with tempo2/libstempo/enterprise):
-   `conda run -n igwn-py38-feathers python scripts/make_feathers_matched.py`
-   builds the six datasets; `scripts/make_feather_mjdcut.py` builds an
-   MJD-restricted variant with the timing model refit.
-2. **Noise runs** (cluster): `scripts/run_spna.sh <feathers_dir> <noise_model.json> --pulsar <name>`
-   via `sbatch` (`scripts/launch_template.sh` for array jobs).
-3. **Posteriors** (cluster): `scripts/plot_posteriors.py` per run (traces,
-   corners, `summary.json`); `scripts/make_summary_compare_plots.sh` for every
-   comparison in the summary, with each run's burn-in.
-4. **GP reconstructions** (cluster): `scripts/run_gp_timeseries.sh <dataset> <model> <pulsar> --burn_epochs N`.
-5. **Local plots and summary**: `scripts/compare_dm_timeseries.py`,
-   `scripts/compare_rn_timeseries.py`, `summary/make_color_key_thumbnails.py`,
-   then `pdflatex summary.tex` (twice) in `summary/`.
+Every dataset is restricted to the LOFAR time span and then to the pulsar's
+`mjd_window` (`config/pulsars.json`; `null` keeps the whole LOFAR span).
+
+| dataset | stations | DM(t) correction |
+| --- | --- | --- |
+| `combined_{corrected,uncorrected}` | all | yes / no |
+| `highfreq_{corrected,uncorrected}` | high frequency only (GMRT included) | yes / no |
+| `lofaronly_{corrected,uncorrected}` | LOFAR only | yes / no |
+
+"Uncorrected" leaves DM1/DM2 free and NE_SW = 0.
+
+## Workflow for a pulsar
+
+1. **Inputs**: par and tims in `data/inputs/<pulsar>/`, an entry in
+   `config/pulsars.json`.
+2. **Feathers** (local, `igwn-py38-feathers` env with tempo2/libstempo):
+
+       conda run -n igwn-py38-feathers --no-capture-output \
+           python scripts/pipeline/make_feathers_matched.py --pulsars <pulsar>
+
+   then copy them to the cluster:
+
+       rsync -av data/feathers/ in2p3:/sps/lisaf/firaci/De_coloring/data/feathers/
+
+3. **Noise runs** (cluster), one per dataset and model:
+
+       sbatch scripts/noise/run_spna.sh combined_corrected dmrn --pulsar <pulsar>
+
+   (`scripts/noise/launch_template.sh` for array jobs over all pulsars).
+4. **Burn-in**: `plot_posteriors.py` per run, look at `ll_trace.pdf`, write
+   the burn-in into `config/burnin.json`.
+5. **Post-processing** (cluster): posteriors, comparison corners, GP
+   reconstructions, red-noise time series:
+
+       python scripts/noise/postprocess.py --pulsar <pulsar>
+
+6. **Local**: DM(t) comparison (`scripts/noise/compare_dm_timeseries.py`,
+   needs sklearn) and the scramble test (`scripts/scramble/scramb_dm_claude.py`).
 
 Plot colors are colorblind-safe and fixed per dataset (`DATASET_STYLE` in
-`scripts/compare_posteriors.py`); solid lines are DM+RN, dashed RN only.
+`scripts/noise/compare_posteriors.py`); solid lines are DM+RN, dashed RN only.
 
 ## Provenance
 
-Timing data from the EPTA deduplicated delivery (`no_duplicates/`). The
-earlier history of this project, including the other nine DR2low pulsars
-processed with the same pipeline, is in the archived repository.
+Timing data from the EPTA deduplicated delivery. The earlier history of this
+project (full-Tspan analyses, the other nine DR2low pulsars processed with
+an older version of the pipeline, the LaTeX summary of the first three
+pulsars) is in the git history and in the archived repository
+`De_coloring_archive`.
