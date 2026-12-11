@@ -1,9 +1,12 @@
 """Submit SPNA runs (run_spna.sh, one SLURM job each) for a list of pulsars,
 datasets and model kinds. "rn"/"dm" become rnonly/dmrn, or rnonly_sw/dmrn_sw
 on the uncorrected datasets of pulsars with solar_wind: true in
-config/pulsars.json. Runs whose samples/<dataset>/<pulsar>/<model>/ already
-exists are skipped unless --force. Run on the cluster from the repo root;
---dry-run only prints the sbatch commands.
+config/pulsars.json. Skipped unless --force: runs whose
+samples/<dataset>/<pulsar>/<model>/ already exists (started or finished) and
+runs already queued (same job name in squeue). The cluster accepts at most
+~100 queued jobs per user: when sbatch refuses, the script stops; run it
+again once some jobs have finished and it submits only what is missing.
+Run on the cluster from the repo root; --dry-run only prints the commands.
 
     python scripts/noise/submit_runs.py --dry-run
     python scripts/noise/submit_runs.py --pulsars J0030+0451 J0751+1807 \
@@ -39,6 +42,11 @@ def main():
         raise SystemExit(f"not in config/pulsars.json: {sorted(unknown)}")
 
     os.makedirs(os.path.join(REPO, "logs"), exist_ok=True)
+    try:
+        queued = set(subprocess.run(["squeue", "-u", os.environ.get("USER", ""), "-h", "-O", "Name:300"],
+                                    capture_output=True, text=True, check=True).stdout.split())
+    except (OSError, subprocess.CalledProcessError):
+        queued = set()   # no SLURM here (e.g. a local --dry-run)
     n_sub = n_skip = 0
     for psr in pulsars:
         for ds in args.datasets:
@@ -50,16 +58,27 @@ def main():
                 model = "rnonly" if kind == "rn" else "dmrn"
                 if cfg[psr].get("solar_wind") and ds.endswith("_uncorrected"):
                     model += "_sw"
-                if os.path.isdir(os.path.join(REPO, "samples", ds, psr, model)) and not args.force:
+                name = f"spna_{psr}_{ds}_{model}"
+                if not args.force and os.path.isdir(os.path.join(REPO, "samples", ds, psr, model)):
                     print(f"[skip, exists]  {ds}/{psr}/{model}")
                     n_skip += 1
                     continue
-                cmd = ["sbatch", f"--job-name=spna_{psr}_{ds}_{model}",
+                if not args.force and name in queued:
+                    print(f"[skip, queued]  {ds}/{psr}/{model}")
+                    n_skip += 1
+                    continue
+                cmd = ["sbatch", f"--job-name={name}",
                        f"--output={os.path.join(REPO, 'logs', f'spna_{psr}_{ds}_{model}_%j.log')}",
                        os.path.join(HERE, "run_spna.sh"), ds, model, "--pulsar", psr]
                 print(" ".join(cmd))
                 if not args.dry_run:
-                    subprocess.run(cmd, check=True, cwd=REPO)
+                    res = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
+                    if res.returncode != 0:
+                        print(res.stderr.strip())
+                        print(f"\nsbatch refused the job (queue limit?): stopped after {n_sub} "
+                              f"submission(s). Run again later to submit the rest.")
+                        return
+                    print(res.stdout.strip())
                 n_sub += 1
     print(f"\n{'would submit' if args.dry_run else 'submitted'} {n_sub} job(s), skipped {n_skip}")
 
