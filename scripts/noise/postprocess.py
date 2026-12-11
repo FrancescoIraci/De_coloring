@@ -3,9 +3,12 @@
 uncorrected datasets use rnonly_sw/dmrn_sw). Steps, in order:
 
   posteriors  plot_posteriors.py per run          -> results/runs/<dataset>/<pulsar>/<model>/
-  corners     joint RN+DM corner comparisons      -> results/compare/<pulsar>/<name>.pdf
+  corners     joint RN+DM corners, per set (combined/highfreq/lofaronly):
+              DM+RN uncorrected vs RN only corrected, DM+RN uncorrected vs
+              DM+RN corrected               -> results/compare/<pulsar>/<set>_*.pdf
   gp          GP reconstructions (run_gp_timeseries.sh) per run
-  rn          red-noise time-series overlays      -> results/compare/<pulsar>/rn_timeseries_*.pdf
+  rn          red-noise reconstructions of those three runs, one plot per set
+                                            -> results/compare/<pulsar>/rn_timeseries_<set>.pdf
 
 Only runs listed in config/burnin.json are used, and a comparison is skipped
 when one of its runs is missing, so the same script works for every pulsar.
@@ -17,8 +20,8 @@ from the repo root, e.g. under nohup:
 
     python scripts/noise/postprocess.py --pulsar J1012+5307 --steps corners rn
 
-The DM(t) comparison (compare_dm_timeseries.py) needs sklearn and the
-epoch-wise DM series in data/derived/, so it is made locally.
+The DM(t) plot (compare_dm_timeseries.py: LOFAR epoch-wise DM and its GP vs
+the DM GP of the runs) needs sklearn and data/derived/, so it is made locally.
 """
 import os
 import sys
@@ -34,34 +37,22 @@ C, U = "combined_corrected", "combined_uncorrected"
 HF, HFU = "highfreq_corrected", "highfreq_uncorrected"
 LO, LOU = "lofaronly_corrected", "lofaronly_uncorrected"
 
-# name -> runs (dataset, model); "dm"/"rn" become dmrn/rnonly, or the *_sw
-# models on the uncorrected datasets of a solar_wind pulsar
-CORNERS = {
-    "highfreq_rnonly_vs_dmrn":                     [(HF, "rn"), (HF, "dm")],
-    "lofaronly_corrected_rnonly_vs_dmrn":          [(LO, "rn"), (LO, "dm")],
-    "lofaronly_uncorrected_rnonly_vs_dmrn":        [(LOU, "rn"), (LOU, "dm")],
-    "highfreq_uncorrected_rnonly_vs_dmrn":         [(HFU, "rn"), (HFU, "dm")],
-    "corrected_dmrn_3way":                         [(HF, "dm"), (LO, "dm"), (C, "dm")],
-    "corrected_rnonly_3way":                       [(HF, "rn"), (LO, "rn"), (C, "rn")],
-    "rnonly_highfreqU_vs_lofaronlyU_vs_combinedU": [(HFU, "rn"), (LOU, "rn"), (U, "rn")],
-    "uncorrected_vs_corrected":                    [(U, "dm"), (C, "dm")],
-    "lofaronly_corr_vs_uncorr_dmrn":               [(LO, "dm"), (LOU, "dm")],
-    "lofaronly_corr_vs_uncorr_rnonly":             [(LO, "rn"), (LOU, "rn")],
-    "highfreq_corr_vs_uncorr_dmrn":                [(HF, "dm"), (HFU, "dm")],
-    "highfreq_corr_vs_uncorr_rnonly":              [(HF, "rn"), (HFU, "rn")],
-    "rnonly-corrected_vs_dmrn-uncorrected":        [(C, "rn"), (U, "dm")],
-    "highfreq_rnonly-corrected_vs_dmrn-uncorrected": [(HF, "rn"), (HFU, "dm")],
-    "joint":                                       [(C, "dm"), (HF, "dm"), (LO, "dm"), (C, "rn")],
-}
+# name -> runs (dataset, kind); "dm"/"rn" become dmrn/rnonly, or the *_sw
+# models on the uncorrected datasets of a solar-wind pulsar
+#   <set>_dmrnU_vs_rnonlyC: DM+RN on the uncorrected data vs RN only on the
+#                           corrected data (does the correction replace the DM GP?)
+#   <set>_dmrnU_vs_dmrnC:   DM+RN on both (how much DM GP is left after correction?)
+CORNERS = {}
+for _s in ("combined", "highfreq", "lofaronly"):
+    CORNERS[f"{_s}_dmrnU_vs_rnonlyC"] = [(f"{_s}_uncorrected", "dm"), (f"{_s}_corrected", "rn")]
+    CORNERS[f"{_s}_dmrnU_vs_dmrnC"] = [(f"{_s}_uncorrected", "dm"), (f"{_s}_corrected", "dm")]
 
-# red-noise time series (plain RN reconstruction, no residual panels)
-RN_TIMESERIES = {}
-for _m in ("rn", "dm"):
-    _label = "rnonly" if _m == "rn" else "dmrn"
-    for _ds in ("lofaronly", "highfreq", "combined"):
-        RN_TIMESERIES[f"{_ds}_uncorr_vs_corr_{_label}"] = [(f"{_ds}_uncorrected", _m), (f"{_ds}_corrected", _m)]
-    RN_TIMESERIES[f"corrected_3way_{_label}"] = [(HF, _m), (C, _m), (LO, _m)]
-    RN_TIMESERIES[f"uncorrected_3way_{_label}"] = [(HFU, _m), (U, _m), (LOU, _m)]
+# red-noise reconstructions (plain RN, no residual panels), one per set:
+# the three runs of the corners above together
+RN_TIMESERIES = {
+    _s: [(f"{_s}_uncorrected", "dm"), (f"{_s}_corrected", "rn"), (f"{_s}_corrected", "dm")]
+    for _s in ("combined", "highfreq", "lofaronly")
+}
 
 
 def model_name(dataset, kind, solar_wind):
